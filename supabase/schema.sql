@@ -754,3 +754,56 @@ grant execute on function public.cancel_order(text, uuid) to anon, authenticated
 update public.orders
 set cancel_reason = 'expired', cancelled_at = created_at + interval '30 minutes'
 where status = 'cancelled' and cancelled_at is null and confirmed_at is null;
+
+-- =========================================================
+-- Nhắc lại khi đơn xong mà khách chưa xác nhận đã nhận món
+--   pg_cron mỗi 15 giây → private.repeat_done_push() → Edge Function send-push (push_url)
+--   Dừng khi khách bấm "Tôi đã nhận món"/"Tắt rung" (ack_pickup) hoặc sau 3 phút
+-- =========================================================
+alter table public.orders add column if not exists picked_up_at timestamptz;
+alter table public.orders add column if not exists push_count integer not null default 0;
+alter table public.orders add column if not exists last_push_at timestamptz;
+
+create or replace function public.ack_pickup(p_phone text, p_order uuid) returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  update orders set picked_up_at = coalesce(picked_up_at, now())
+  where id = p_order and member_phone = p_phone and status = 'done';
+  return found;
+end $$;
+grant execute on function public.ack_pickup(text, uuid) to anon, authenticated;
+
+create or replace function private.repeat_done_push() returns integer
+language plpgsql security definer set search_path = '' as $$
+declare o record; n int := 0;
+begin
+  if private.setting('push_url') is null then return 0; end if;
+  for o in
+    select id, code, push_subscription, push_count from public.orders
+    where status = 'done' and picked_up_at is null and push_subscription is not null
+      and done_at > now() - interval '3 minutes'
+      and done_at < now() - interval '12 seconds'
+      and (last_push_at is null or last_push_at < now() - interval '13 seconds')
+    for update skip locked
+  loop
+    perform net.http_post(
+      url := private.setting('push_url'),
+      body := jsonb_build_object(
+        'subscription', o.push_subscription,
+        'title', 'Mộc Coffee · Nhắc lại',
+        'body', 'Đơn #' || o.code || ' đã xong, mời bạn ra quầy nhận món',
+        'tag', 'order-' || o.id || '-r' || (o.push_count + 1),
+        'url', 'orders/?id=' || o.id,
+        'vapid', jsonb_build_object(
+          'publicKey', private.setting('vapid_public'),
+          'privateKey', private.setting('vapid_private'),
+          'subject', coalesce(private.setting('vapid_subject'), 'mailto:admin@example.com'))),
+      headers := '{"Content-Type":"application/json"}'::jsonb);
+    update public.orders set push_count = push_count + 1, last_push_at = now() where id = o.id;
+    n := n + 1;
+  end loop;
+  return n;
+end $$;
+
+select cron.unschedule('moc-repeat-done-push') where exists (select 1 from cron.job where jobname = 'moc-repeat-done-push');
+select cron.schedule('moc-repeat-done-push', '15 seconds', $$select private.repeat_done_push()$$);
