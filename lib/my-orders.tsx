@@ -3,7 +3,6 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { useRouter } from "next/navigation";
 import { sb } from "./supabase";
 import { useSession } from "./session";
-import { chime } from "./sound";
 import type { Order } from "./types";
 
 const COLS = "id,code,ref,member_phone,items,subtotal,discount,voucher_title,total,status,created_at,confirmed_at,done_at,cancelled_at,cancel_reason,scanned_at";
@@ -47,7 +46,6 @@ export function MyOrdersProvider({ children }: { children: React.ReactNode }) {
           });
           // Đơn vừa chuyển sang "Đã xong": kêu + mở chi tiết đơn (màn hình chuyển xanh)
           if (o.status === "done" && before && before !== "done") {
-            if (document.visibilityState === "visible") chime();
             router.push(`/orders/?id=${o.id}`);
           }
         })

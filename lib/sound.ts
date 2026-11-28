@@ -5,12 +5,51 @@
 import { haptic } from "./haptic";
 let ctx: AudioContext | null = null;
 
+let speechUnlocked = false;
+
 export function unlockAudio() {
   try {
     const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!ctx && AC) ctx = new AC();
     if (ctx?.state === "suspended") ctx.resume();
   } catch {}
+  // iPhone chỉ cho đọc giọng nói sau khi đã "nói" một lần trong cú chạm của người dùng
+  try {
+    if (!speechUnlocked && "speechSynthesis" in window) {
+      const u = new SpeechSynthesisUtterance(" ");
+      u.volume = 0;
+      speechSynthesis.speak(u);
+      speechUnlocked = true;
+    }
+  } catch {}
+}
+
+type AudioSessionNav = { audioSession?: { type: string } };
+/** Safari: "playback" = vẫn kêu khi iPhone gạt sang chế độ im lặng. Chỉ bật lúc báo đơn để không làm dừng nhạc của khách. */
+export function loudMode(on: boolean) {
+  try {
+    const s = (navigator as unknown as AudioSessionNav).audioSession;
+    if (s) s.type = on ? "playback" : "auto";
+  } catch {}
+}
+
+/** Đọc to một câu bằng giọng tiếng Việt của máy */
+export function announce(text: string) {
+  try {
+    if (!("speechSynthesis" in window)) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "vi-VN";
+    const vi = speechSynthesis.getVoices().find((v) => v.lang.toLowerCase().startsWith("vi"));
+    if (vi) u.voice = vi;
+    u.rate = 0.95;
+    u.volume = 1;
+    speechSynthesis.speak(u);
+  } catch {}
+}
+
+export function stopAnnounce() {
+  try { speechSynthesis.cancel(); } catch {}
 }
 
 export function chime() {

@@ -1,5 +1,6 @@
 "use client";
-import { HapticButton } from "@/lib/haptic";
+import { HapticButton, haptic } from "@/lib/haptic";
+import { announce, chime, loudMode, stopAnnounce } from "@/lib/sound";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/lib/session";
@@ -133,6 +134,40 @@ export default function OrderDetail({ order }: { order: Order }) {
 
   const back = () => router.push("/orders/");
 
+  // ---------- Chuông báo đơn xong: kêu + rung + đọc to, lặp lại tới khi khách bấm "Tôi đã nhận món" ----------
+  const ackKey = `moc-ack-${order.id}`;
+  const [ringing, setRinging] = useState(false);
+  useEffect(() => {
+    if (!freshDone || !order.done_at) return;
+    let acked = false;
+    try { acked = localStorage.getItem(ackKey) === "1"; } catch {}
+    // chỉ reo với đơn vừa xong (trong 5 phút), mở lại đơn cũ thì không reo
+    if (!acked && Date.now() - new Date(order.done_at).getTime() < 5 * 60_000) setRinging(true);
+  }, [freshDone, order.done_at, ackKey]);
+
+  useEffect(() => {
+    if (!ringing) return;
+    const no = order.code ?? order.ref ?? "";
+    const say = `Đơn ${no.split("").join(" ")} của bạn đã xong. Mời bạn ra quầy nhận món.`;
+    loudMode(true);
+    let i = 0;
+    const ring = () => {
+      chime();
+      haptic([700, 250, 700, 250, 700]);
+      if (i % 2 === 0) setTimeout(() => announce(say), 1300);
+      i++;
+    };
+    ring();
+    const t = setInterval(ring, 6000);
+    const stop = setTimeout(() => setRinging(false), 3 * 60_000);
+    return () => { clearInterval(t); clearTimeout(stop); stopAnnounce(); loudMode(false); };
+  }, [ringing, order.code, order.ref]);
+
+  const ack = () => {
+    try { localStorage.setItem(ackKey, "1"); } catch {}
+    setRinging(false);
+  };
+
   async function cancelOrder() {
     if (!phone || cancelling) return;
     setCancelling(true);
@@ -160,13 +195,16 @@ export default function OrderDetail({ order }: { order: Order }) {
   if (freshDone) {
     return (
       <div className="-mb-28 flex min-h-dvh flex-col bg-done px-5 pb-32 pt-safe text-white">
-        <button onClick={back} className="mt-4 grid h-10 w-10 place-items-center rounded-full bg-white/15" aria-label="Quay lại"><IBack /></button>
+        <button onClick={() => { ack(); back(); }} className="mt-4 grid h-10 w-10 place-items-center rounded-full bg-white/15" aria-label="Quay lại"><IBack /></button>
         <div className="animate-pop flex flex-1 flex-col items-center justify-center text-center">
           <div className="animate-ring grid h-24 w-24 place-items-center rounded-full bg-white text-done"><ICheck size={52} /></div>
           <div className="mt-6 text-lg font-semibold text-white/85">Đơn đã xong</div>
           <div className="text-7xl font-bold tracking-tight">#{order.code ?? order.ref}</div>
           <p className="mt-3 text-lg">Mời bạn ra quầy nhận món ☕</p>
-          <HapticButton onClick={back} className="mt-10 h-12 w-full max-w-xs rounded-full bg-white font-bold text-done">Tôi đã nhận món</HapticButton>
+          <HapticButton onClick={() => { ack(); back(); }} className="mt-10 h-12 w-full max-w-xs rounded-full bg-white font-bold text-done">Tôi đã nhận món</HapticButton>
+          {ringing && (
+            <HapticButton onClick={ack} className="mt-3 h-11 w-full max-w-xs rounded-full border-2 border-white/60 font-semibold text-white">Tắt chuông</HapticButton>
+          )}
         </div>
       </div>
     );
