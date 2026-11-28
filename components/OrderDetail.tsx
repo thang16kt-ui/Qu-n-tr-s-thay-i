@@ -1,6 +1,5 @@
 "use client";
-import { HapticButton, haptic } from "@/lib/haptic";
-import { chime, loudMode, preloadOrderVoice, speakOrder, stopAnnounce } from "@/lib/sound";
+import { HapticButton, ringVibrate } from "@/lib/haptic";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/lib/session";
@@ -134,7 +133,7 @@ export default function OrderDetail({ order }: { order: Order }) {
 
   const back = () => router.push("/orders/");
 
-  // ---------- Chuông báo đơn xong: kêu + rung + đọc to, lặp lại tới khi khách bấm "Tôi đã nhận món" ----------
+  // ---------- Báo đơn xong bằng RUNG (không âm thanh), lặp lại tới khi khách bấm "Tôi đã nhận món" ----------
   const ackKey = `moc-ack-${order.id}`;
   const [ringing, setRinging] = useState(false);
   useEffect(() => {
@@ -147,23 +146,11 @@ export default function OrderDetail({ order }: { order: Order }) {
 
   useEffect(() => {
     if (!ringing) return;
-    const no = order.code ?? order.ref ?? "";
-    loudMode(true);
-    let i = 0;
-    const ring = () => {
-      chime();
-      haptic([700, 250, 700, 250, 700]);
-      if (i % 2 === 0) setTimeout(() => speakOrder(no), 1300);
-      i++;
-    };
-    ring();
-    const t = setInterval(ring, 6000);
+    ringVibrate();
+    const t = setInterval(ringVibrate, 3500);
     const stop = setTimeout(() => setRinging(false), 3 * 60_000);
-    return () => { clearInterval(t); clearTimeout(stop); stopAnnounce(); loudMode(false); };
-  }, [ringing, order.code, order.ref]);
-
-  // tải trước giọng đọc khi đơn đã có số, để lúc xong đọc được ngay
-  useEffect(() => { if (order.code && active) preloadOrderVoice(order.code); }, [order.code, active]);
+    return () => { clearInterval(t); clearTimeout(stop); try { navigator.vibrate?.(0); } catch {} };
+  }, [ringing]);
 
   const ack = () => {
     try { localStorage.setItem(ackKey, "1"); } catch {}
@@ -205,7 +192,7 @@ export default function OrderDetail({ order }: { order: Order }) {
           <p className="mt-3 text-lg">Mời bạn ra quầy nhận món ☕</p>
           <HapticButton onClick={() => { ack(); back(); }} className="mt-10 h-12 w-full max-w-xs rounded-full bg-white font-bold text-done">Tôi đã nhận món</HapticButton>
           {ringing && (
-            <HapticButton onClick={ack} className="mt-3 h-11 w-full max-w-xs rounded-full border-2 border-white/60 font-semibold text-white">Tắt chuông</HapticButton>
+            <HapticButton onClick={ack} className="mt-3 h-11 w-full max-w-xs rounded-full border-2 border-white/60 font-semibold text-white">Tắt rung</HapticButton>
           )}
         </div>
       </div>

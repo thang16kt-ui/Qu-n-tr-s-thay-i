@@ -29,6 +29,24 @@ export function haptic(pattern: number | number[] = [200, 100, 200]) {
   } catch {}
 }
 
+/** Một hồi rung kiểu chuông điện thoại: "rừ rừ … rừ rừ" (~2,1 giây).
+ *  Android rung theo nhịp; iPhone (iOS 18 – 26.4) gõ nhịp bằng công tắc ẩn. */
+export const RING_PATTERN = [450, 150, 450, 700, 450, 150, 450];
+export function ringVibrate() {
+  try {
+    if (typeof navigator !== "undefined" && "vibrate" in navigator) {
+      navigator.vibrate(RING_PATTERN);
+      return;
+    }
+    // iPhone: mỗi nhịp rung = 1 lần gõ; gõ đúng thời điểm bắt đầu mỗi nhịp
+    let t = 0;
+    RING_PATTERN.forEach((ms, i) => {
+      if (i % 2 === 0) setTimeout(() => haptic(1), t);
+      t += ms;
+    });
+  } catch {}
+}
+
 /** Nút có rung khi chạm (cả iPhone lẫn Android). Bên trong chỉ đặt chữ/biểu tượng, không đặt nút khác. */
 export function HapticButton({ onClick, disabled, className, children, ...rest }: {
   onClick?: () => void; disabled?: boolean; className?: string; children: React.ReactNode; "aria-label"?: string;
