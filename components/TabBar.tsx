@@ -18,7 +18,7 @@ export default function TabBar({ hasActiveOrder }: { hasActiveOrder?: boolean })
       <div className="w-full max-w-md border-t border-line bg-paper/95 backdrop-blur pb-safe">
         <ul className="grid grid-cols-5 px-1 pt-2 pb-1.5">
           {tabs.map(({ href, label, Icon, badge, dot }) => {
-            const active = path === href || path.endsWith(href);
+            const active = path === href || path.endsWith(href) || path.includes(`${href}/`);
             return (
               <li key={href}>
                 <Link href={`${href}/`} className={`relative flex flex-col items-center gap-1 py-1 ${active ? "text-bean-dark" : "text-muted"}`}>

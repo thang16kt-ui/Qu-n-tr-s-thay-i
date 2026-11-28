@@ -25,7 +25,7 @@ export default function MePage() {
 
   useEffect(() => {
     if (!phone) return;
-    sb().from("point_log").select("*").eq("member_phone", phone).order("created_at", { ascending: false }).limit(50)
+    sb().from("point_log").select("*").eq("member_phone", phone).order("created_at", { ascending: false }).limit(1)
       .then(({ data }) => setLogs((data ?? []) as PointLog[]));
   }, [phone, member?.points]);
 
@@ -76,24 +76,15 @@ export default function MePage() {
         </details>
       </div>
 
-      <div className="mt-6 flex items-center justify-between">
-        <h2 className="text-sm font-semibold uppercase tracking-wider text-muted">Lịch sử điểm</h2>
-        <Link href="/orders/" className="text-sm font-semibold text-caramel">Xem đơn hàng</Link>
-      </div>
-      <div className="card mt-2 px-4 py-1">
-        <ul className="divide-y divide-line">
-          {logs.map((l) => (
-            <li key={l.id} className="flex items-center justify-between py-3">
-              <span>
-                <span className="block text-sm font-medium text-bean-dark">{l.note || "Tích điểm"}</span>
-                <span className="block text-xs text-muted">{dateTime(l.created_at)}</span>
-              </span>
-              <span className={`font-bold ${l.points >= 0 ? "text-done" : "text-danger"}`}>{l.points >= 0 ? "+" : ""}{l.points}</span>
-            </li>
-          ))}
-          {logs.length === 0 && <li className="py-8 text-center text-sm text-muted">Chưa có lịch sử điểm.</li>}
-        </ul>
-      </div>
+      <Link href="/me/points/" className="card mt-4 flex items-center gap-3 p-4">
+        <span className="flex-1">
+          <span className="block font-semibold text-bean-dark">Lịch sử điểm</span>
+          <span className="block text-xs text-muted">
+            {logs[0] ? `${logs[0].points >= 0 ? "+" : ""}${logs[0].points} điểm · ${logs[0].note || "Tích điểm"} · ${dateTime(logs[0].created_at)}` : "Chưa có lịch sử điểm"}
+          </span>
+        </span>
+        <IChevron className="text-muted" />
+      </Link>
 
       <h2 className="mt-6 text-sm font-semibold uppercase tracking-wider text-muted">Cài đặt</h2>
       <div className="mt-2 space-y-3">
