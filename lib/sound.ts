@@ -116,3 +116,53 @@ export const bell = () =>
     { f: 1318, at: 0, dur: 0.5, vol: 0.35 }, { f: 988, at: 0.32, dur: 0.7, vol: 0.35 },
     { f: 1318, at: 1.0, dur: 0.5, vol: 0.35 }, { f: 988, at: 1.32, dur: 0.7, vol: 0.35 },
   ]);
+
+// ---------- Giọng đọc tiếng Việt thu sẵn (public/voice, tạo bằng scripts/gen_voice_vi.py) ----------
+// Ghép "Đơn số" + chữ cái + số + "của bạn đã xong…" → không phụ thuộc giọng có trên điện thoại.
+const voiceCache = new Map<string, Promise<AudioBuffer>>();
+function clip(name: string): Promise<AudioBuffer> {
+  if (!voiceCache.has(name)) {
+    const base = process.env.NEXT_PUBLIC_BASE_PATH || "";
+    voiceCache.set(name, fetch(`${base}/voice/${name}.mp3`)
+      .then((r) => { if (!r.ok) throw new Error(name); return r.arrayBuffer(); })
+      .then((b) => new Promise<AudioBuffer>((ok, bad) => ctx!.decodeAudioData(b, ok, bad))));
+    voiceCache.get(name)!.catch(() => voiceCache.delete(name));
+  }
+  return voiceCache.get(name)!;
+}
+
+function clipsFor(code: string | null | undefined): string[] {
+  const m = (code ?? "").toUpperCase().match(/^([A-H])0*(\d{1,2})$/);
+  if (!m || +m[2] < 1) return ["generic"];
+  return ["pre", `l${m[1]}`, `n${+m[2]}`, "post"];
+}
+
+/** Tải trước các đoạn giọng của một đơn (gọi khi đơn đang chờ) */
+export function preloadOrderVoice(code: string | null | undefined) {
+  unlockAudio();
+  if (!ctx) return;
+  clipsFor(code).forEach((n) => clip(n).catch(() => {}));
+}
+
+/** Đọc to "Đơn số A ba của bạn đã xong. Mời bạn ra quầy nhận món." */
+export async function speakOrder(code: string | null | undefined) {
+  try {
+    unlockAudio();
+    if (!ctx) throw new Error("no audio");
+    const bufs = await Promise.all(clipsFor(code).map(clip));
+    let t = ctx.currentTime + 0.05;
+    for (const b of bufs) {
+      const src = ctx.createBufferSource();
+      const g = ctx.createGain();
+      g.gain.value = 1;
+      src.buffer = b;
+      src.connect(g).connect(ctx.destination);
+      src.start(t);
+      t += b.duration + 0.08;
+    }
+  } catch {
+    // không tải được file → dùng giọng có sẵn của máy
+    const no = code ?? "";
+    announce(`Đơn ${no.split("").join(" ")} của bạn đã xong. Mời bạn ra quầy nhận món.`);
+  }
+}

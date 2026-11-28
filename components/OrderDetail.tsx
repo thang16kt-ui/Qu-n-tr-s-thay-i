@@ -1,6 +1,6 @@
 "use client";
 import { HapticButton, haptic } from "@/lib/haptic";
-import { announce, chime, loudMode, stopAnnounce } from "@/lib/sound";
+import { chime, loudMode, preloadOrderVoice, speakOrder, stopAnnounce } from "@/lib/sound";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/lib/session";
@@ -148,13 +148,12 @@ export default function OrderDetail({ order }: { order: Order }) {
   useEffect(() => {
     if (!ringing) return;
     const no = order.code ?? order.ref ?? "";
-    const say = `Đơn ${no.split("").join(" ")} của bạn đã xong. Mời bạn ra quầy nhận món.`;
     loudMode(true);
     let i = 0;
     const ring = () => {
       chime();
       haptic([700, 250, 700, 250, 700]);
-      if (i % 2 === 0) setTimeout(() => announce(say), 1300);
+      if (i % 2 === 0) setTimeout(() => speakOrder(no), 1300);
       i++;
     };
     ring();
@@ -162,6 +161,9 @@ export default function OrderDetail({ order }: { order: Order }) {
     const stop = setTimeout(() => setRinging(false), 3 * 60_000);
     return () => { clearInterval(t); clearTimeout(stop); stopAnnounce(); loudMode(false); };
   }, [ringing, order.code, order.ref]);
+
+  // tải trước giọng đọc khi đơn đã có số, để lúc xong đọc được ngay
+  useEffect(() => { if (order.code && active) preloadOrderVoice(order.code); }, [order.code, active]);
 
   const ack = () => {
     try { localStorage.setItem(ackKey, "1"); } catch {}
