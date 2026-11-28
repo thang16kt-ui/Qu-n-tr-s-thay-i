@@ -9,7 +9,6 @@ import { tierInfo, TIERS } from "@/lib/tiers";
 import { dateTime, prettyPhone } from "@/lib/format";
 import type { PointLog } from "@/lib/types";
 import PushCard from "@/components/PushCard";
-import VibeSettings from "@/components/VibeSettings";
 import InstallGuide from "@/components/InstallGuide";
 import { IEdit, ILogout, IChevron } from "@/components/Icons";
 import { useToast } from "@/components/Toast";
@@ -99,7 +98,6 @@ export default function MePage() {
       <h2 className="mt-6 text-sm font-semibold uppercase tracking-wider text-muted">Cài đặt</h2>
       <div className="mt-2 space-y-3">
         <PushCard />
-        <VibeSettings />
         <button onClick={() => setGuide(true)} className="card flex w-full items-center justify-between p-4 text-left">
           <span className="font-medium text-bean-dark">Thêm Mộc vào màn hình chính</span><IChevron className="text-muted" />
         </button>

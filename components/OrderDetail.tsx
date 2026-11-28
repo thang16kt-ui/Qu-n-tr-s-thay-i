@@ -1,5 +1,5 @@
 "use client";
-import { HapticButton, getVibe, ringInterval, ringVibrate } from "@/lib/haptic";
+import { HapticButton, RING_INTERVAL, ringVibrate } from "@/lib/haptic";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/lib/session";
@@ -146,10 +146,8 @@ export default function OrderDetail({ order }: { order: Order }) {
 
   useEffect(() => {
     if (!ringing) return;
-    const v = getVibe();
-    if (v === "off") return;
-    ringVibrate(v);
-    const t = setInterval(() => ringVibrate(v), ringInterval(v));
+    ringVibrate();
+    const t = setInterval(ringVibrate, RING_INTERVAL);
     const stop = setTimeout(() => setRinging(false), 3 * 60_000);
     return () => { clearInterval(t); clearTimeout(stop); try { navigator.vibrate?.(0); } catch {} };
   }, [ringing]);
