@@ -32,10 +32,11 @@ export function haptic(pattern: number | number[] = [200, 100, 200]) {
 // ---------- Kiểu rung khi đơn xong (khách chọn ở Cá nhân → Cài đặt) ----------
 export type VibeKey = "ring" | "urgent" | "long" | "soft" | "off";
 export const VIBES: Record<VibeKey, { label: string; hint: string; pattern: number[] }> = {
-  ring:   { label: "Chuông điện thoại", hint: "rừ rừ … rừ rừ",        pattern: [450, 150, 450, 700, 450, 150, 450] },
-  urgent: { label: "Dồn dập",           hint: "rừ-rừ-rừ-rừ-rừ",        pattern: [180, 90, 180, 90, 180, 90, 180, 90, 180] },
-  long:   { label: "Rung dài",          hint: "rừừừừ … rừừừừ",         pattern: [1200, 500, 1200] },
-  soft:   { label: "Nhẹ nhàng",         hint: "rừ … rừ",               pattern: [150, 450, 150] },
+  // Nhịp rung dài & dày hơn → cảm giác mạnh hơn (web không chỉnh được lực mô-tơ)
+  ring:   { label: "Chuông điện thoại", hint: "rừừ rừừ … rừừ rừừ",    pattern: [800, 180, 800, 500, 800, 180, 800] },
+  urgent: { label: "Dồn dập",           hint: "rừ-rừ-rừ-rừ-rừ-rừ",     pattern: [320, 70, 320, 70, 320, 70, 320, 70, 320, 70, 320] },
+  long:   { label: "Rung dài",          hint: "rừừừừừ … rừừừừừ",       pattern: [2000, 350, 2000] },
+  soft:   { label: "Nhẹ nhàng",         hint: "rừ … rừ",               pattern: [300, 400, 300] },
   off:    { label: "Tắt rung",          hint: "chỉ đổi màn hình xanh", pattern: [] },
 };
 const VIBE_KEY = "moc-vibe";
@@ -51,9 +52,9 @@ export function setVibe(v: VibeKey) {
   try { localStorage.setItem(VIBE_KEY, v); } catch {}
 }
 
-/** Thời gian lặp lại một hồi rung: dài bằng nhịp + nghỉ 1,4 giây */
+/** Thời gian lặp lại một hồi rung: dài bằng nhịp + nghỉ 0,8 giây */
 export function ringInterval(v: VibeKey = getVibe()) {
-  return VIBES[v].pattern.reduce((a, b) => a + b, 0) + 1400;
+  return VIBES[v].pattern.reduce((a, b) => a + b, 0) + 800;
 }
 
 /** Rung một hồi theo kiểu khách đã chọn.
@@ -66,9 +67,10 @@ export function ringVibrate(v: VibeKey = getVibe()) {
       navigator.vibrate(pattern);
       return;
     }
+    // iPhone: gõ liên tục mỗi 90 ms trong suốt nhịp rung → cảm giác rung dày, mạnh hơn
     let t = 0;
     pattern.forEach((ms, i) => {
-      if (i % 2 === 0) setTimeout(() => haptic(1), t);
+      if (i % 2 === 0) for (let k = 0; k < ms; k += 90) setTimeout(() => haptic(1), t + k);
       t += ms;
     });
   } catch {}
