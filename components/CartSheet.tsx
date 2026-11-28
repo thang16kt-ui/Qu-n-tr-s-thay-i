@@ -1,4 +1,5 @@
 "use client";
+import { HapticButton } from "@/lib/haptic";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useCart } from "@/lib/cart";
@@ -84,9 +85,9 @@ export default function CartSheet({ open, onClose, menu }: { open: boolean; onCl
             <span className="text-muted">Tổng cộng</span>
             <span className="text-2xl font-bold text-bean-dark">{vnd(total)}</span>
           </div>
-          <button onClick={placeOrder} disabled={busy || soldOut.length > 0} className="btn-primary h-14 w-full text-base">
+          <HapticButton onClick={placeOrder} disabled={busy || soldOut.length > 0} className="btn-primary h-14 w-full text-base">
             {busy ? "Đang gửi đơn…" : "Đặt món"}
-          </button>
+          </HapticButton>
           <p className="mt-2 text-center text-xs text-muted">Mang mã QR đến quầy để vào hàng chờ · Tích {pointsFor(total)} điểm</p>
         </div>
       )}>

@@ -1,4 +1,5 @@
 "use client";
+import { HapticButton } from "@/lib/haptic";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/lib/session";
@@ -165,7 +166,7 @@ export default function OrderDetail({ order }: { order: Order }) {
           <div className="mt-6 text-lg font-semibold text-white/85">Đơn đã xong</div>
           <div className="text-7xl font-bold tracking-tight">#{order.code ?? order.ref}</div>
           <p className="mt-3 text-lg">Mời bạn ra quầy nhận món ☕</p>
-          <button onClick={back} className="mt-10 h-12 w-full max-w-xs rounded-full bg-white font-bold text-done">Tôi đã nhận món</button>
+          <HapticButton onClick={back} className="mt-10 h-12 w-full max-w-xs rounded-full bg-white font-bold text-done">Tôi đã nhận món</HapticButton>
         </div>
       </div>
     );

@@ -1,4 +1,5 @@
 "use client";
+import { HapticButton } from "@/lib/haptic";
 import { useEffect, useState } from "react";
 import type { MenuItem, Selection } from "@/lib/types";
 import { sanitizeSelection, unitPrice } from "@/lib/pricing";
@@ -65,9 +66,9 @@ export default function ItemSheet({ item, onClose }: { item: MenuItem | null; on
             <span className="w-9 text-center text-lg font-bold">{qty}</span>
             <button onClick={() => setQty(Math.min(20, qty + 1))} className="grid h-10 w-10 place-items-center rounded-full bg-paper text-bean" aria-label="Thêm"><IPlus size={18} /></button>
           </div>
-          <button onClick={add} disabled={!item.available} className="btn-primary h-12 flex-1">
+          <HapticButton onClick={add} disabled={!item.available} className="btn-primary h-12 flex-1">
             {item.available ? `Thêm · ${vnd(price * qty)}` : "Món đã hết"}
-          </button>
+          </HapticButton>
         </div>
       }>
       <div className="flex gap-4">

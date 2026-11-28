@@ -2,6 +2,7 @@
 // Âm báo "ting ting" bằng Web Audio (không cần file mp3).
 // Trình duyệt chỉ cho phát âm thanh sau khi người dùng đã chạm vào trang,
 // nên ta "mở khoá" AudioContext ở lần chạm đầu tiên.
+import { haptic } from "./haptic";
 let ctx: AudioContext | null = null;
 
 export function unlockAudio() {
@@ -30,7 +31,7 @@ export function chime() {
       o.start(t);
       o.stop(t + 0.55);
     });
-    navigator.vibrate?.([200, 100, 200]);
+    haptic([200, 100, 200]);
   } catch {}
 }
 
