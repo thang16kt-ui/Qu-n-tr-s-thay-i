@@ -152,9 +152,17 @@ export default function OrderDetail({ order }: { order: Order }) {
     return () => { clearInterval(t); clearTimeout(stop); try { navigator.vibrate?.(0); } catch {} };
   }, [ringing]);
 
-  const ack = () => {
+  // chỉ tắt rung trên máy (quay lại mà chưa xác nhận → server vẫn nhắc)
+  const silence = () => {
     try { localStorage.setItem(ackKey, "1"); } catch {}
     setRinging(false);
+  };
+  const ack = () => {
+    silence();
+    // báo server ngừng nhắc + xoá thông báo của đơn này trên màn hình khoá
+    if (phone) api.ackPickup(phone, order.id).catch(() => {});
+    navigator.serviceWorker?.getRegistration().then((r) => r?.getNotifications())
+      .then((list) => list?.forEach((n) => n.tag.startsWith(`order-${order.id}`) && n.close())).catch(() => {});
   };
 
   async function cancelOrder() {
@@ -184,7 +192,7 @@ export default function OrderDetail({ order }: { order: Order }) {
   if (freshDone) {
     return (
       <div className="-mb-28 flex min-h-dvh flex-col bg-done px-5 pb-32 pt-safe text-white">
-        <button onClick={() => { ack(); back(); }} className="mt-4 grid h-10 w-10 place-items-center rounded-full bg-white/15" aria-label="Quay lại"><IBack /></button>
+        <button onClick={() => { silence(); back(); }} className="mt-4 grid h-10 w-10 place-items-center rounded-full bg-white/15" aria-label="Quay lại"><IBack /></button>
         <div className="animate-pop flex flex-1 flex-col items-center justify-center text-center">
           <div className="animate-ring grid h-24 w-24 place-items-center rounded-full bg-white text-done"><ICheck size={52} /></div>
           <div className="mt-6 text-lg font-semibold text-white/85">Đơn đã xong</div>

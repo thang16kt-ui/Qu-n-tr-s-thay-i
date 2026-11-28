@@ -11,16 +11,24 @@ self.addEventListener("push", (event) => {
     data = { body: event.data ? event.data.text() : "" };
   }
   const title = data.title || "Mộc Coffee";
+  const tag = data.tag || "moc-order";
+  // Tin nhắc lại có tag "order-<id>-r3": xoá các tin cũ của cùng đơn rồi hiện tin mới
+  // (tag mới → máy kêu/rung lại; màn hình khoá chỉ còn 1 tin)
+  const group = tag.replace(/-r\d+$/, "");
   event.waitUntil(
-    self.registration.showNotification(title, {
-      body: data.body || "",
-      icon: "/icons/icon-192.png",
-      badge: "/icons/badge-96.png",
-      tag: data.tag || "moc-order",
-      renotify: true,
-      vibrate: [200, 100, 200],
-      data: { url: data.url || "orders/" },
-    })
+    self.registration.getNotifications()
+      .then((list) => list.forEach((n) => { if (n.tag === group || n.tag.startsWith(group + "-r")) n.close(); }))
+      .catch(() => {})
+      .then(() => self.registration.showNotification(title, {
+        body: data.body || "",
+        icon: "/icons/icon-192.png",
+        badge: "/icons/badge-96.png",
+        tag,
+        renotify: true,
+        requireInteraction: true,
+        vibrate: [1300, 300, 1300],
+        data: { url: data.url || "orders/" },
+      }))
   );
 });
 
