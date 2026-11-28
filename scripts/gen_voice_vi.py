@@ -1,3 +1,4 @@
+# Giọng trẻ hơn: nâng cao độ ~14% (asetrate) mà giữ nguyên tốc độ (atempo)
 import io, wave, subprocess, numpy as np
 from piper import PiperVoice, SynthesisConfig
 v = PiperVoice.load("/tmp/tts/vits-piper-vi_VN-vais1000-medium/vi_VN-vais1000-medium.onnx")
@@ -16,4 +17,4 @@ gap = np.zeros(int(SR * 0.38), dtype=np.float32)
 audio = np.concatenate(sum([[synth(t, ls), gap] for t, ls in parts], [])[:-1])
 open("/tmp/raw.pcm", "wb").write((np.clip(audio, -1, 1) * 32767).astype(np.int16).tobytes())
 subprocess.run(["ffmpeg","-loglevel","error","-y","-f","s16le","-ar",str(SR),"-ac","1","-i","/tmp/raw.pcm",
-  "-af","loudnorm=I=-15:TP=-1.5,apad=pad_dur=0.15","-ar","24000","-b:a","64k","/tmp/don-xong.mp3"], check=True)
+  "-af","loudnorm=I=-15:TP=-1.5,apad=pad_dur=0.15,asetrate=24000*1.14,aresample=24000,atempo=1/1.14","-ar","24000","-b:a","64k","/tmp/don-xong.mp3"], check=True)
