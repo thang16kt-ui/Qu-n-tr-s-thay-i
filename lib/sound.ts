@@ -117,8 +117,9 @@ export const bell = () =>
     { f: 1318, at: 1.0, dur: 0.5, vol: 0.35 }, { f: 988, at: 1.32, dur: 0.7, vol: 0.35 },
   ]);
 
-// ---------- Giọng đọc tiếng Việt thu sẵn (public/voice, tạo bằng scripts/gen_voice_vi.py) ----------
-// Ghép "Đơn số" + chữ cái + số + "của bạn đã xong…" → không phụ thuộc giọng có trên điện thoại.
+// ---------- Giọng đọc tiếng Việt thu sẵn: public/voice/don-xong.mp3 (tạo bằng scripts/gen_voice_vi.py) ----------
+// "Đơn của bạn đã xong. Mời bạn ra quầy nhận món. Cảm ơn quý khách." — không phụ thuộc giọng có trên điện thoại.
+const SAY_TEXT = "Đơn của bạn đã xong. Mời bạn ra quầy nhận món. Cảm ơn quý khách.";
 const voiceCache = new Map<string, Promise<AudioBuffer>>();
 function clip(name: string): Promise<AudioBuffer> {
   if (!voiceCache.has(name)) {
@@ -131,10 +132,9 @@ function clip(name: string): Promise<AudioBuffer> {
   return voiceCache.get(name)!;
 }
 
-function clipsFor(code: string | null | undefined): string[] {
-  const m = (code ?? "").toUpperCase().match(/^([A-H])0*(\d{1,2})$/);
-  if (!m || +m[2] < 1) return ["generic"];
-  return ["pre", `l${m[1]}`, `n${+m[2]}`, "post"];
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+function clipsFor(_code?: string | null): string[] {
+  return ["don-xong"];
 }
 
 /** Tải trước các đoạn giọng của một đơn (gọi khi đơn đang chờ) */
@@ -144,7 +144,7 @@ export function preloadOrderVoice(code: string | null | undefined) {
   clipsFor(code).forEach((n) => clip(n).catch(() => {}));
 }
 
-/** Đọc to "Đơn số A ba của bạn đã xong. Mời bạn ra quầy nhận món." */
+/** Đọc to "Đơn của bạn đã xong. Mời bạn ra quầy nhận món. Cảm ơn quý khách." */
 export async function speakOrder(code: string | null | undefined) {
   try {
     unlockAudio();
@@ -162,7 +162,6 @@ export async function speakOrder(code: string | null | undefined) {
     }
   } catch {
     // không tải được file → dùng giọng có sẵn của máy
-    const no = code ?? "";
-    announce(`Đơn ${no.split("").join(" ")} của bạn đã xong. Mời bạn ra quầy nhận món.`);
+    announce(SAY_TEXT);
   }
 }
