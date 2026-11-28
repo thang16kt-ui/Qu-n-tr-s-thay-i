@@ -39,11 +39,17 @@ function keyToBytes(base64: string) {
   return out;
 }
 
-/** Lấy subscription hiện có (không hỏi quyền) */
+/** Lấy subscription hiện có (không hỏi quyền).
+ *  Đã cho phép thông báo mà chưa có đăng ký (hay gặp trên iPhone) → thử đăng ký lại ngay. */
 export async function currentSubscription(): Promise<PushSubscriptionJSON | null> {
   if (pushState() !== "granted") return null;
   const reg = (await navigator.serviceWorker.getRegistration()) ?? (await registerSW());
-  const sub = await reg?.pushManager.getSubscription();
+  if (!reg) return null;
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub) {
+    const key = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY!;
+    sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyToBytes(key) }).catch(() => null);
+  }
   return sub ? sub.toJSON() : null;
 }
 
