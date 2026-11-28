@@ -19,7 +19,7 @@ export function haptic(pattern: number | number[] = [200, 100, 200]) {
         const input = document.createElement("input");
         input.type = "checkbox";
         input.setAttribute("switch", "");
-        label.style.display = "none";
+        label.style.cssText = "position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none";
         label.appendChild(input);
         document.body.appendChild(label);
         label.click();
@@ -43,12 +43,12 @@ export function HapticButton({ onClick, disabled, className, children, ...rest }
       role="button"
       tabIndex={0}
       aria-label={rest["aria-label"]}
-      className={`${className ?? ""} inline-flex cursor-pointer select-none items-center justify-center`}
+      className={`${className ?? ""} relative inline-flex cursor-pointer touch-manipulation select-none items-center justify-center [-webkit-tap-highlight-color:transparent]`}
       onClick={() => { if (typeof navigator !== "undefined" && "vibrate" in navigator) navigator.vibrate(30); onClick?.(); }}
       onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onClick?.(); } }}
     >
       {/* công tắc ẩn: cú chạm vào label bật/tắt nó → iPhone rung nhẹ */}
-      <input id={id} type="checkbox" {...{ switch: "" }} className="hidden" tabIndex={-1} aria-hidden onClick={(e) => e.stopPropagation()} />
+      <input id={id} type="checkbox" {...{ switch: "" }} className="pointer-events-none invisible absolute m-0 size-px opacity-0" tabIndex={-1} aria-hidden onClick={(e) => e.stopPropagation()} />
       {children}
     </label>
   );
