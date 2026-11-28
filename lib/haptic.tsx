@@ -29,18 +29,45 @@ export function haptic(pattern: number | number[] = [200, 100, 200]) {
   } catch {}
 }
 
-/** Một hồi rung kiểu chuông điện thoại: "rừ rừ … rừ rừ" (~2,1 giây).
- *  Android rung theo nhịp; iPhone (iOS 18 – 26.4) gõ nhịp bằng công tắc ẩn. */
-export const RING_PATTERN = [450, 150, 450, 700, 450, 150, 450];
-export function ringVibrate() {
+// ---------- Kiểu rung khi đơn xong (khách chọn ở Cá nhân → Cài đặt) ----------
+export type VibeKey = "ring" | "urgent" | "long" | "soft" | "off";
+export const VIBES: Record<VibeKey, { label: string; hint: string; pattern: number[] }> = {
+  ring:   { label: "Chuông điện thoại", hint: "rừ rừ … rừ rừ",        pattern: [450, 150, 450, 700, 450, 150, 450] },
+  urgent: { label: "Dồn dập",           hint: "rừ-rừ-rừ-rừ-rừ",        pattern: [180, 90, 180, 90, 180, 90, 180, 90, 180] },
+  long:   { label: "Rung dài",          hint: "rừừừừ … rừừừừ",         pattern: [1200, 500, 1200] },
+  soft:   { label: "Nhẹ nhàng",         hint: "rừ … rừ",               pattern: [150, 450, 150] },
+  off:    { label: "Tắt rung",          hint: "chỉ đổi màn hình xanh", pattern: [] },
+};
+const VIBE_KEY = "moc-vibe";
+
+export function getVibe(): VibeKey {
+  try {
+    const v = localStorage.getItem(VIBE_KEY) as VibeKey | null;
+    if (v && v in VIBES) return v;
+  } catch {}
+  return "ring";
+}
+export function setVibe(v: VibeKey) {
+  try { localStorage.setItem(VIBE_KEY, v); } catch {}
+}
+
+/** Thời gian lặp lại một hồi rung: dài bằng nhịp + nghỉ 1,4 giây */
+export function ringInterval(v: VibeKey = getVibe()) {
+  return VIBES[v].pattern.reduce((a, b) => a + b, 0) + 1400;
+}
+
+/** Rung một hồi theo kiểu khách đã chọn.
+ *  Android rung theo nhịp; iPhone (iOS 18 – 26.4) gõ một cái ở đầu mỗi nhịp rung. */
+export function ringVibrate(v: VibeKey = getVibe()) {
+  const pattern = VIBES[v].pattern;
+  if (!pattern.length) return;
   try {
     if (typeof navigator !== "undefined" && "vibrate" in navigator) {
-      navigator.vibrate(RING_PATTERN);
+      navigator.vibrate(pattern);
       return;
     }
-    // iPhone: mỗi nhịp rung = 1 lần gõ; gõ đúng thời điểm bắt đầu mỗi nhịp
     let t = 0;
-    RING_PATTERN.forEach((ms, i) => {
+    pattern.forEach((ms, i) => {
       if (i % 2 === 0) setTimeout(() => haptic(1), t);
       t += ms;
     });
