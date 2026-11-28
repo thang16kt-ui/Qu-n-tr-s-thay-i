@@ -24,13 +24,11 @@ export default function InstallGuide({ open, onClose }: { open: boolean; onClose
   }, [open]);
 
   const iosSteps = [
-    { icon: <span className="text-lg">🧭</span>, text: <>Mở trang này bằng <b>Safari</b> (không dùng Chrome hay Zalo/Facebook).</> },
     { icon: <IShare size={20} />, text: <>Bấm nút <b>Chia sẻ</b> ở thanh dưới cùng (ô vuông có mũi tên đi lên).</> },
     { icon: <IPlus size={20} />, text: <>Kéo xuống, chọn <b>“Thêm vào MH chính”</b> (Add to Home Screen), rồi bấm <b>Thêm</b>.</> },
     { icon: <LogoMark size={24} />, text: <>Mở <b>Mộc</b> từ màn hình chính và bấm <b>“Bật thông báo”</b> — iPhone chỉ cho nhận thông báo khi mở theo cách này (iOS 16.4 trở lên).</> },
   ];
   const androidSteps = [
-    { icon: <span className="text-lg">🌐</span>, text: <>Mở trang này bằng <b>Chrome</b> (không mở trong Zalo/Facebook — bấm “Mở bằng trình duyệt” nếu đang ở đó).</> },
     { icon: <span className="text-xl font-bold leading-none">⋮</span>, text: <>Bấm nút <b>⋮</b> (ba chấm) ở góc trên bên phải.</> },
     { icon: <IPlus size={20} />, text: <>Chọn <b>“Cài đặt ứng dụng”</b> hoặc <b>“Thêm vào màn hình chính”</b>, rồi bấm <b>Cài đặt</b> / <b>Thêm</b>.</> },
     { icon: <LogoMark size={24} />, text: <>Mở <b>Mộc</b> từ màn hình chính, bấm <b>“Bật thông báo”</b> và chọn <b>Cho phép</b> để nhận báo khi đơn xong.</> },
